@@ -68,14 +68,14 @@ const t_ardf_gain_table ardf_gain_table[] =
 
 
 volatile uint32_t gARDFTime10ms = 0;
-uint32_t          gARDFCnt10ms = 0;
-uint32_t          gARDFCnt10msCorr = 0;
+volatile uint32_t gARDFCnt10ms = 0;
+volatile uint32_t gARDFCnt10msCorr = 0;
 uint32_t          gARDFFoxDuration10ms = ARDF_DEFAULT_FOX_DURATION;  /* 60s * 100 ticks per second */
-uint32_t          gARDFFoxDuration10ms_corr = ARDF_DURATION_CORR(ARDF_DEFAULT_FOX_DURATION, ARDF_TEMPERATURE(), ARDF_DEFAULT_CLOCK_CORR_TICKS_PER_MIN_K1, ARDF_DEFAULT_CLOCK_CORR_TICKS_PER_MIN_K2);
+uint32_t          gARDFFoxDuration10ms_corr = ARDF_DEFAULT_FOX_DURATION;
 uint8_t           gARDFNumFoxes = ARDF_DEFAULT_NUM_FOXES;
 uint8_t           gARDFActiveFox = 0;
 uint8_t           gARDFGainRemember = ARDF_DEFAULT_GAIN_REMEMBER; /* remember gain on VFO 1 by default. */
-uint8_t           gARDFCycleEndBeep_s = ARDF_CYCLE_END_BEEP_S_DEFAULT;
+uint8_t           gARDFCycleEndBeep_s = ARDF_DEFAULT_CYCLE_END_BEEP_S;
 bool              gARDFDFSimpleMode = false;
 bool              gARDFPlayEndBeep = false;
 unsigned int      gARDFRssiMax = 0; /* max rssi of last half second */
@@ -114,7 +114,7 @@ static void ARDF_ChangeGainCheat(t_ardf_gain_cheat_type oldtype, t_ardf_gain_che
    if ( (oldtype == ARDF_NO_GAIN_CHEAT) && (newtype == ARDF_INT_LNA_OFF_WITH_GAIN) )
    {
       // gain cheat freshly activated. save base frequency
-      gARDFGainCheatBaseFrequency[vfo] = gTxVfo->freq_config_RX.Frequency * 10;
+      gARDFGainCheatBaseFrequency[vfo] = gRxVfo->freq_config_RX.Frequency * 10;
    }
 
 
@@ -153,7 +153,7 @@ static void ARDF_ChangeGainCheat(t_ardf_gain_cheat_type oldtype, t_ardf_gain_che
 
    // change frequency
 
-   gTxVfo->freq_config_RX.Frequency = frequency;
+   gRxVfo->freq_config_RX.Frequency = frequency;
    BK4819_SetFrequency(frequency);
    // not gRequestSaveChannel = 1 because gain cheat must not be saved!
 
@@ -201,16 +201,15 @@ static void ARDF_UpdatePredictedDistIdx(void)
    int16_t rssi2distance_idx = RSSI2DISTANCE_100M_IDX;
 
    // index relative to 100m reference
-   rssi2distance_idx += ( ((int16_t)gARDFRssi0At100m) - gRssi0Max ) / 10; // 10 = 5dB/step * 2 bit/dB
+   int16_t Rssi0DiffTo100mRef = (int16_t)(gARDFRssi0At100m) - gRssi0Max;
+   int16_t steps = (Rssi0DiffTo100mRef >= 0) ? ((Rssi0DiffTo100mRef + 5) / 10) : -((-Rssi0DiffTo100mRef + 5) / 10); //   add +5 to avoid rounding to 0 between -10 and 10. /10 = 5dB/step * 2 bit/dB
+
+   rssi2distance_idx += steps;
 
    // if gain cheat is active just guess
-   if ( ARDF_ActiveGainCheatType(gEeprom.RX_VFO) == ARDF_INT_LNA_OFF_WITH_GAIN )
+   if ( ARDF_ActiveGainCheatType(gEeprom.RX_VFO) != ARDF_NO_GAIN_CHEAT )
    {
-      rssi2distance_idx -= (ARDF_RSSI0_GAINCHEAT_IDX_STEP - ARDF_LNA_OFF_WITH_GAIN_GAINIDX); // signal appears to be approx. >40 dB lower - gain. compensate by decreasing index
-   }
-   else if ( ARDF_ActiveGainCheatType(gEeprom.RX_VFO) != ARDF_NO_GAIN_CHEAT )
-   {
-      rssi2distance_idx -= ARDF_RSSI0_GAINCHEAT_IDX_STEP; // signal appears to be approx. >40 dB lower. compensate by decreasing index
+      rssi2distance_idx -= ARDF_RSSI0_GAINCHEAT_IDX_STEP; // lna off and harmonics: signal appears to be approx. >40 dB lower. compensate by decreasing index
    }
 
    rssi2distance_idx = LIMIT_TO_RANGE( rssi2distance_idx, 0, (int16_t)(ARRAY_SIZE(ardf_rssi2distance)) - 1 );
@@ -243,7 +242,7 @@ static void ARDF_UpdatePredictedDistIdx(void)
 void ARDF_10ms(void)
 {
    static uint16_t rssimaxhold_cnt = 0;
-   static uint8_t vfo_gaincheat_delay = 0;
+   static uint8_t vfo_change_gaincheat_delay = 0;
 
    uint8_t vfo = gEeprom.RX_VFO;
    uint8_t activefox = gARDFActiveFox;
@@ -259,11 +258,16 @@ void ARDF_10ms(void)
    if ( vfo != last_vfo )
    {
       // vfo swapped
-      vfo_gaincheat_delay++;
+      vfo_change_gaincheat_delay++;
+   }
+   else if ( (vfo == last_vfo) && (vfo_change_gaincheat_delay != 0) )
+   {
+      // vfo changed back early. reset counter
+      vfo_change_gaincheat_delay = 0;
    }
 
 
-   if ( vfo_gaincheat_delay >= 10 ) // must be at least 6
+   if ( vfo_change_gaincheat_delay >= 10 ) // must be at least 6
    {
       // workaround: do gain cheat has to be delayed after vfo change.
       // close to strong transmitters devices will not receive anything if gain cheat happens too fast after vfo change
@@ -272,9 +276,10 @@ void ARDF_10ms(void)
            && (ardf_type_gain_cheat[vfo][activefox] != ARDF_NO_GAIN_CHEAT) )
       {
          ARDF_DoGainCheat(); // vfo changed and new vfo has gain cheat on. activate it
+         ARDF_ActivateGainIndex();
       }
       last_vfo = vfo;
-      vfo_gaincheat_delay = 0;
+      vfo_change_gaincheat_delay = 0;
    }
 
    if ( gARDFTime10ms >= gARDFFoxDuration10ms_corr )
@@ -289,7 +294,7 @@ void ARDF_10ms(void)
       if ( gARDFFoxDuration10ms >= gARDFFoxDuration10ms_corr )
       {
          // internal clock too slow. add not seen ticks
-         gARDFCnt10msCorr += (gARDFFoxDuration10ms - gARDFFoxDuration10ms_corr);
+         gARDFCnt10msCorr += (gARDFFoxDuration10ms - gARDFFoxDuration10ms_corr); // fixme: disabling irq necessary?
       }
       else
       {
@@ -306,7 +311,7 @@ void ARDF_10ms(void)
       if ( (gSetting_ARDFEnable)
            && (ARDF_ActVfoHasGainRemember(vfo) != false)
            && (ardf_type_gain_cheat[vfo][gARDFActiveFox] != ARDF_NO_GAIN_CHEAT)
-           && (vfo_gaincheat_delay == 0) ) // vfo not changed shortly. (undo gain cheat would already been done in COMMON_SwitchVFOs() )
+           && (vfo_change_gaincheat_delay == 0) ) // vfo not changed shortly. (undo gain cheat would already been done in COMMON_SwitchVFOs() )
       {
          ARDF_UndoGainCheat(); // undo gain cheat. gain cheat will be restored if fox becomes active again
       }
@@ -323,16 +328,17 @@ void ARDF_10ms(void)
 
       if ( gSetting_ARDFEnable )
       {
-         // recall last gain index if needed
-         ARDF_ActivateGainIndex();
-
          // restore gain cheat if gain remember is active. only necessary if gain remember is active, because without gain remember the gain setting is kept for next fox
          if ( (ARDF_ActVfoHasGainRemember(vfo) != false)
               && (ardf_type_gain_cheat[vfo][gARDFActiveFox] != ARDF_NO_GAIN_CHEAT)
-              && (vfo_gaincheat_delay == 0) ) // vfo not changed shortly
+              && (vfo_change_gaincheat_delay == 0) ) // vfo not changed shortly
          {
             ARDF_DoGainCheat();
          }
+
+         // recall last gain index if needed
+         ARDF_ActivateGainIndex();
+
       }
 
       if ( gScreenToDisplay == DISPLAY_ARDF )
@@ -342,7 +348,8 @@ void ARDF_10ms(void)
       }
 
    }
-   else if ( (gScreenToDisplay == DISPLAY_ARDF) && ( (gARDFTime10ms % 20) == 0) )
+
+   if ( (gScreenToDisplay == DISPLAY_ARDF) && ( (gARDFTime10ms % 20) == 0) )
    {
       // update most important values ~5 times per second
       if ( gARDFNumFoxes > 0 )
@@ -366,13 +373,12 @@ void ARDF_10ms(void)
 
          // reset max level
          gARDFRssiMax = BK4819_GetRSSI();
+         rssimaxhold_cnt = 0;
       }
       UI_DisplayARDF_RSSI(true);
 
 #ifdef ARDF_ENABLE_SHOW_DEBUG_DATA
       UI_DisplayARDF_Debug();
-#elif defined(ENABLE_AGC_SHOW_DATA)
-      UI_MAIN_PrintAGC(true);
 #else
       center_line = CENTER_LINE_RSSI;
 
@@ -384,11 +390,11 @@ void ARDF_10ms(void)
       {
          UI_DisplayARDF_RSSIBar(true);
       }
-
 #endif
 
    }
-   else if ( (gScreenToDisplay == DISPLAY_ARDF) && ( (gARDFTime10ms % 5) == 0) )
+
+   if ( (gScreenToDisplay == DISPLAY_ARDF) && ( (gARDFTime10ms % 5) == 0) )
    {
       // update every 50 ms
       unsigned int rssi = BK4819_GetRSSI();
@@ -615,7 +621,25 @@ void ARDF_ActivateGainIndex(void)
 
 int32_t ARDF_GetRestTime_s(void)
 {
-   return (int32_t)(gARDFFoxDuration10ms - gARDFTime10ms * gARDFFoxDuration10ms/gARDFFoxDuration10ms_corr )/100;
+   int32_t rest = 0;
+   int32_t duration = (int32_t)gARDFFoxDuration10ms;
+   int32_t time     = (int32_t)gARDFTime10ms;
+   int32_t corr     = (int32_t)gARDFFoxDuration10ms_corr;
+
+   if ( (corr <= 0) || (duration <= 0) )
+   {
+      // invalid values
+      return 0;
+   }
+
+   rest = (duration - time) + ((time * (duration - corr)) / corr);
+
+   if ( rest < 0 )
+   {
+      rest = 0;
+   }
+
+   return rest / 100;
 }
 
 
@@ -646,7 +670,13 @@ void ARDF_DoGainCheat(void)
       activefox = 0;
    }
 
-   if ( ARDF_ActiveGainCheatType(vfo) == ARDF_INT_LNA_OFF_WITH_GAIN )
+
+   if ( ARDF_ActiveGainCheatType(vfo) == ARDF_NO_GAIN_CHEAT )
+   {
+      // gain cheat not active, nothing to do
+      return;
+   }
+   else if ( ARDF_ActiveGainCheatType(vfo) == ARDF_INT_LNA_OFF_WITH_GAIN )
    {
       // disable internal lna + some gain
       BK4819_ToggleGpioOut(BK4819_GPIO4_PIN32_VHF_LNA, false);
@@ -684,7 +714,7 @@ void ARDF_DoGainCheat(void)
    }
 
 
-   gTxVfo->freq_config_RX.Frequency = frequency;
+   gRxVfo->freq_config_RX.Frequency = frequency;
    BK4819_SetFrequency(frequency);
    // not gRequestSaveChannel = 1 because gain cheat must not be saved!
 
@@ -711,15 +741,14 @@ void ARDF_UndoGainCheat(void)
       activefox = 0;
    }
 
-   if ( ARDF_ActiveGainCheatType(vfo) == ARDF_INT_LNA_OFF_WITH_GAIN )
-   {
-      // reactivate LNA + some gain
-      BK4819_PickRXFilterPathBasedOnFrequency(gARDFGainCheatBaseFrequency[vfo] / 10);
-      ardf_gain_index[vfo][activefox] = ARDF_LNA_OFF_WITH_GAIN_GAINIDX;
 
+   if ( ARDF_ActiveGainCheatType(vfo) == ARDF_NO_GAIN_CHEAT )
+   {
+      // gain cheat not active, nothing to do
       return;
    }
-   else if ( ARDF_ActiveGainCheatType(vfo) == ARDF_INT_LNA_OFF )
+   else if ( (ARDF_ActiveGainCheatType(vfo) == ARDF_INT_LNA_OFF_WITH_GAIN)
+        || (ARDF_ActiveGainCheatType(vfo) == ARDF_INT_LNA_OFF) )
    {
       // reactivate LNA
       BK4819_PickRXFilterPathBasedOnFrequency(gARDFGainCheatBaseFrequency[vfo] / 10);
@@ -735,7 +764,7 @@ void ARDF_UndoGainCheat(void)
 
    if ( RX_freq_check(frequency) < 0 )
    {
-      // frequency not allowed
+      // frequency not allowed. should never happen because gARDFGainCheatBaseFrequency[vfo] must contain valid return frequency
       gARDFPlayEndBeep = true;
       AUDIO_PlayBeep( BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL );
       gARDFPlayEndBeep = false;
@@ -743,7 +772,7 @@ void ARDF_UndoGainCheat(void)
       return;
    }
 
-   gTxVfo->freq_config_RX.Frequency = frequency;
+   gRxVfo->freq_config_RX.Frequency = frequency;
    BK4819_SetFrequency(frequency);
    // not gRequestSaveChannel = 1 because gain cheat must not be saved!
 
@@ -761,7 +790,7 @@ void ARDF_UndoGainCheat(void)
 
 void ARDF_StopGainCheatFox(void)
 {
-   // stop gain cheat if active for the current fox
+   // stop gain cheat permanently if active for the current fox
 
    uint8_t vfo = gEeprom.RX_VFO;
    uint8_t activefox = gARDFActiveFox;
@@ -778,6 +807,8 @@ void ARDF_StopGainCheatFox(void)
       ARDF_UndoGainCheat();
 
       ardf_type_gain_cheat[vfo][activefox] = ARDF_NO_GAIN_CHEAT;
+
+      ARDF_ActivateGainIndex();
    }
 
    return;
@@ -787,7 +818,7 @@ void ARDF_StopGainCheatFox(void)
 
 void ARDF_StopGainCheatVfo(void)
 {
-   // stop gain cheat if active for the current vfo
+   // stop gain cheat permanently if active for the current vfo
 
    uint8_t vfo = gEeprom.RX_VFO;
 
@@ -802,6 +833,8 @@ void ARDF_StopGainCheatVfo(void)
       // disable gain cheat on this vfo
       ardf_type_gain_cheat[vfo][i] = ARDF_NO_GAIN_CHEAT;
    }
+
+   ARDF_ActivateGainIndex();
 
    return;
 }
@@ -827,6 +860,8 @@ void ARDF_DisableGainCheat(void)
       ardf_type_gain_cheat[0][i] = ARDF_NO_GAIN_CHEAT;
       ardf_type_gain_cheat[1][i] = ARDF_NO_GAIN_CHEAT;
    }
+
+   ARDF_ActivateGainIndex();
 
    return;
 }

@@ -383,7 +383,7 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
         gARDFFoxDuration10ms = ARDF_DEFAULT_FOX_DURATION;
     }
 
-    if ( gARDFFoxDuration10ms < 100 )
+    if ( (gARDFFoxDuration10ms < ARDF_FOX_DURATION_MIN) || (gARDFFoxDuration10ms > ARDF_FOX_DURATION_MAX) )
     {
         gARDFFoxDuration10ms = ARDF_DEFAULT_FOX_DURATION;
     }
@@ -412,9 +412,14 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
     if ( Data[2] != 0xFF )
     {
         gSetting_ARDFEnable = Data[2] & 0x01;
-        gARDFNumFoxes = (Data[2] >> 1) & 0x0f;
         gARDFGainRemember = (Data[2] >> 5) & 0x03;
         gARDFDFSimpleMode = (Data[2] >> 7) & 0x01;
+        gARDFNumFoxes = (Data[2] >> 1) & 0x0f;
+
+        if ( gARDFNumFoxes > ARDF_NUM_FOX_MAX )
+        {
+            gARDFNumFoxes = ARDF_NUM_FOX_MAX;
+        }
     }
     else
     {
@@ -430,14 +435,14 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
     gARDFFoxDuration10ms_corr = ARDF_DURATION_CORR(gARDFFoxDuration10ms, ARDF_TEMPERATURE(), gARDFClockCorrAddTicksPerMin_K1, gARDFClockCorrAddTicksPerMin_K2);
 
 
-    if ( Data[3] != 0xFF )
+    if ( (Data[3] != 0xFF) && (Data[3] <= ARDF_CYCLE_END_BEEP_S_MAX) )
     {
         gARDFCycleEndBeep_s = Data[3];
     }
     else
     {
         // eeprom empty. use defaults
-        gARDFCycleEndBeep_s = ARDF_CYCLE_END_BEEP_S_DEFAULT;
+        gARDFCycleEndBeep_s = ARDF_DEFAULT_CYCLE_END_BEEP_S;
     }
 
 #endif
@@ -1189,6 +1194,14 @@ void SETTINGS_SaveChannel(uint16_t Channel, uint8_t VFO, const VFO_Info_t *pVFO,
         uint8_t Buf[0x10];
 
         State = (State_t *)Buf;
+
+#ifdef ENABLE_ARDF
+        if ( ARDF_ActiveGainCheatType(VFO) >= ARDF_HARMONIC_2 )
+        {
+            ARDF_StopGainCheatFox(); // prevent saving a harmonic
+        }
+#endif
+
         State -> _32[0] = pVFO->freq_config_RX.Frequency;
         State -> _32[1] = pVFO->TX_OFFSET_FREQUENCY;
 

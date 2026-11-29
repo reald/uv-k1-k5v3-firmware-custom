@@ -215,6 +215,9 @@ These methods give you a huge additional attenuation and can be used to prevent 
 Use this only close to a transmitter if the RSSI value is rising above 200.
 Be aware that the radiation pattern of your antenna might be different when receiving harmonics.
 
+> [!Note]
+> I'm thinking of removing the tuning to harmonics feature because disabling input LNA seems sufficient. Please report your experiences!
+
 On system boot the device starts with active fox number 1 and full duration time left. In menu "ActFox" the active fox can be changed.
 The timer can be reset in menu "TiRst". Select "TiRst" with "M"-key, a triangle appears. Another press on "M"-key will reset the timer.
 Use this for synchronization. Active fox and timer are shown on the top in the status bar if the menu is opened.

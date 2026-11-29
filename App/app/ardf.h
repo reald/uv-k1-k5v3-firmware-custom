@@ -28,19 +28,22 @@
 #define ARDF_GAIN_INDEX_DEFAULT 7
 #define ARDF_GAIN_INDEX_DF_SIMPLE 5
 #define ARDF_GAIN_INDEX_MIDDLE 4
-#define ARDF_CYCLE_END_BEEP_S_DEFAULT 12 // warn with beep 12s before end of fox cycle
 #define ARDF_CYCLE_END_BEEP_S_MAX 30
+#define ARDF_FOX_DURATION_MIN 100 // *10ms
+#define ARDF_FOX_DURATION_MAX 99999 // *10ms
 
 #define ARDF_MEM_MODE_FREQ_TOGGLE_S 3 // in frequency mode: toggle memory number and frequency every 3 s
 
-#define ARDF_DEFAULT_ENABLE true
-#define ARDF_DEFAULT_NUM_FOXES 5
-#define ARDF_DEFAULT_FOX_DURATION 6000 // *10ms
-#define ARDF_DEFAULT_GAIN_REMEMBER 1
-#define ARDF_DEFAULT_DF_SIMPLE false
-#define ARDF_DEFAULT_RSSI0AT100M 153 // default. depends on transmitter and antennas
 #define ARDF_DEFAULT_CLOCK_CORR_TICKS_PER_MIN_K1 (+00) // default clock correction offset K1
 #define ARDF_DEFAULT_CLOCK_CORR_TICKS_PER_MIN_K2 (+00) // default clock correction temperature dependend factor K2 (Res: 1/100)
+#define ARDF_DEFAULT_CYCLE_END_BEEP_S 12 // warn with beep 12s before end of fox cycle
+#define ARDF_DEFAULT_DF_SIMPLE false
+#define ARDF_DEFAULT_ENABLE true
+#define ARDF_DEFAULT_FOX_DURATION 6000 // *10ms
+#define ARDF_DEFAULT_GAIN_REMEMBER 1
+#define ARDF_DEFAULT_NUM_FOXES 5
+#define ARDF_DEFAULT_RSSI0AT100M 153 // default. depends on transmitter and antennas
+
 #define ARDF_K1_RAW_MIN -500
 #define ARDF_K1_RAW_MAX 500
 #define ARDF_K2_RAW_MIN -500
@@ -53,7 +56,7 @@
 #define ARDF_TEMP_RESOLUTION 10
 #define ARDF_K2_RESOLUTION 100
 
-#define ARDF_TEMPERATURE() (int16_t)(gARDFTempSum / (int32_t)gARDFTempCnt)
+#define ARDF_TEMPERATURE() (gARDFTempCnt > 0 ? (int16_t)(gARDFTempSum / (int32_t)gARDFTempCnt) : 0)
 #define ARDF_DURATION_CORR(duration, temperature, K1, K2)  (uint32_t)( (int32_t)duration + ( (int32_t)duration * ( (int32_t)K1 + (int32_t)K2 * (int32_t)temperature / (ARDF_K2_RESOLUTION * ARDF_TEMP_RESOLUTION) )) / 6000 )
 
 //#define ARDF_ENABLE_SHOW_DEBUG_DATA
@@ -86,8 +89,8 @@ extern uint8_t               ardf_gain_index[2][ARDF_NUM_FOX_MAX];
 extern t_ardf_gain_cheat_type ardf_type_gain_cheat[2][ARDF_NUM_FOX_MAX];
 
 extern volatile uint32_t     gARDFTime10ms;
-extern uint32_t              gARDFCnt10ms;
-extern uint32_t              gARDFCnt10msCorr;
+extern volatile uint32_t     gARDFCnt10ms;
+extern volatile uint32_t     gARDFCnt10msCorr;
 extern uint32_t              gARDFFoxDuration10ms;
 extern uint32_t              gARDFFoxDuration10ms_corr;
 extern uint8_t               gARDFNumFoxes;

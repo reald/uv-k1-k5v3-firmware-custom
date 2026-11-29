@@ -633,6 +633,10 @@ void MENU_AcceptSetting(void)
                 gSetting_ARDFEnable = gSubMenuSelection & 0x01;
                 gARDFDFSimpleMode = (gSubMenuSelection >> 1) & 0x01;
 
+                // change to default gain
+                ARDF_init();
+                ARDF_ActivateGainIndex();
+
                 RADIO_SetupAGC(gRxVfo->Modulation == MODULATION_AM, false); // if gSetting_ARDFEnable is set, AGC will be switched off
 
                 gARDFRequestSaveEEPROM = true;
@@ -645,7 +649,15 @@ void MENU_AcceptSetting(void)
             if ( gARDFNumFoxes != gSubMenuSelection )
             {
                 // value updated
+                ARDF_DisableGainCheat(); // always disable gain cheat if ardf mode is changed
+
                 gARDFNumFoxes = gSubMenuSelection;
+                if ( (gARDFActiveFox + 1) > gARDFNumFoxes )
+                {
+                    // active fox number bigger than allowed
+                    gARDFActiveFox = 0;
+                    ARDF_ActivateGainIndex();
+                }
 
                 gARDFRequestSaveEEPROM = true;
             }
@@ -653,10 +665,13 @@ void MENU_AcceptSetting(void)
 
         case MENU_ARDF_FOXDURATION:
 
-            if ( gARDFFoxDuration10ms != (uint32_t)gSubMenuSelection )
+            if ( (gARDFFoxDuration10ms != (uint32_t)gSubMenuSelection)
+                 && (gSubMenuSelection >= ARDF_FOX_DURATION_MIN)
+                 && (gSubMenuSelection <= ARDF_FOX_DURATION_MAX) )
             {
                 // value updated
                 gARDFFoxDuration10ms = gSubMenuSelection;
+                gARDFFoxDuration10ms_corr = ARDF_DURATION_CORR(gARDFFoxDuration10ms, ARDF_TEMPERATURE(), gARDFClockCorrAddTicksPerMin_K1, gARDFClockCorrAddTicksPerMin_K2);
 
                 gARDFRequestSaveEEPROM = true;
             }
@@ -664,8 +679,35 @@ void MENU_AcceptSetting(void)
 
         case MENU_ARDF_SETFOX:
 
-            gARDFActiveFox = gSubMenuSelection - 1;
+            if ( gARDFActiveFox != (gSubMenuSelection - 1) )
+            {
+                // value updated
+                uint8_t vfo = gEeprom.RX_VFO;
 
+                if ( gSetting_ARDFEnable
+                     && (ARDF_ActVfoHasGainRemember(vfo) != false)
+                     && (ARDF_ActiveGainCheatType(vfo) != ARDF_NO_GAIN_CHEAT) )
+                {
+                    // disable gain cheat for old fox. only necessary if gain remember is active, because without gain remember the gain setting is kept for next fox
+                    ARDF_UndoGainCheat();
+                }
+
+                // change active fox
+                gARDFActiveFox = gSubMenuSelection - 1;
+
+                // restore gain cheat if gain remember is active. only necessary if gain remember is active, because without gain remember the gain setting is kept for next fox
+                if ( gSetting_ARDFEnable
+                     && (ARDF_ActVfoHasGainRemember(vfo) != false)
+                     && (ardf_type_gain_cheat[vfo][gARDFActiveFox] != ARDF_NO_GAIN_CHEAT)
+                     // && (vfo_gaincheat_delay == 0) // vfo not changed shortly -> variable not available here, however vfo change and setfox cannot be changed together that fast -> OK
+                   )
+                {
+                    ARDF_DoGainCheat();
+                }
+
+                ARDF_ActivateGainIndex();
+
+            }
             return;
 
         case MENU_ARDF_TIME_RESET:
