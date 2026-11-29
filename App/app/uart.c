@@ -432,7 +432,8 @@ static void CMD_051B(uint32_t Port, const uint8_t *pBuffer)
         gFmRadioCountdown_500ms = fm_radio_countdown_500ms;
     #endif
 
-    if ( pCmd->Size > sizeof(Reply.Data.Data) )
+    // Reject reads that do not fit in the fixed-size reply buffer.
+    if (pCmd->Size > sizeof(Reply.Data.Data))
         return;
 
     memset(&Reply, 0, sizeof(Reply));
@@ -461,6 +462,14 @@ static void CMD_051D(uint32_t Port, const uint8_t *pBuffer)
     bool bIsLocked;
 
     uint32_t Timestamp = 0;
+
+    /* Bound the write against the received frame: Data[] must hold pCmd->Size
+     * bytes, otherwise the loop below would read adjacent RAM and persist it to
+     * EEPROM (memory disclosure). A non-multiple-of-8 Size is NOT rejected: the
+     * Size/8 loop simply truncates the sub-page tail, matching the historical
+     * behavior CHIRP relies on for its final (unaligned) config block. */
+    if (pCmd->Header.Size < 8u + pCmd->Size)
+        return;
 
     if(0) {}
 #if defined(ENABLE_UART)
