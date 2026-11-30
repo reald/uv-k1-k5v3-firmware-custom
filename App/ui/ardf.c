@@ -39,6 +39,8 @@ static void UI_DisplayARDF_Mod(VFO_Info_t *vfoInfo, uint8_t vfo, uint8_t line, b
 
    ModulationMode_t mod = vfoInfo->Modulation;
 
+   void (*print_string)(const char*, uint8_t, uint8_t, uint8_t) = bold ? UI_PrintStringSmallBold : UI_PrintStringSmallNormal;
+
    sprintf(buffer, "%c", 'A' + vfo );
 
    char *bw = NULL;
@@ -55,20 +57,10 @@ static void UI_DisplayARDF_Mod(VFO_Info_t *vfoInfo, uint8_t vfo, uint8_t line, b
          break;
    }
 
-   if ( bold != false )
-   {
-      UI_PrintStringSmallBold(buffer, 0, 0, line);
-      UI_PrintStringSmallBold(gModulationStr[mod], 12, 36, line); // modulation
+   print_string(buffer, 0, 0, line);
+   print_string(gModulationStr[mod], 12, 36, line); // modulation
+   print_string(bw, 42, 58, line);
 
-      UI_PrintStringSmallBold(bw, 42, 58, line);
-   }
-   else
-   {
-      UI_PrintStringSmallNormal(buffer, 0, 0, line);
-      UI_PrintStringSmallNormal(gModulationStr[mod], 12, 36, line); // modulation
-
-      UI_PrintStringSmallNormal(bw, 42, 58, line);
-   }
 }
 
 
@@ -101,11 +93,11 @@ void UI_DisplayARDF_RSSIBar_Simple(bool updatenow, uint8_t line)
    uint8_t *p_line = gFrameBuffer[line];
 
    level = UI_ARDF_dBm2level(BK4819_GetRSSI_dBm());
-   level_max = UI_ARDF_dBm2level((gARDFRssiMax / 2) - 160);
+   level_max = UI_ARDF_dBm2level( (int16_t)(gARDFRssiMax / 2) - 160 );
 
    uint8_t barslice = 0xFF;
 
-   for(uint8_t i = 0; i < 9; i++)
+   for ( uint8_t i = 0; i < 9; i++ )
    {
       if ( i >= level )
       {
@@ -137,6 +129,14 @@ void UI_DisplayARDF_RSSIBar(bool updatenow)
    const uint8_t line = 3;
    const uint8_t xpos = 52;
    const uint8_t bars = 10;
+
+   const char hollowBar[] =
+   {
+      0b01111111,
+      0b01000001,
+      0b01000001,
+      0b01111111
+   };
 
    char buffer[16];
 
@@ -180,14 +180,6 @@ void UI_DisplayARDF_RSSIBar(bool updatenow)
    for ( uint8_t i = 0; i < level; i++ ) // start at S1
    {
       add_space = (i >= 5) ? 1 : 0;
-
-      const char hollowBar[] =
-      {
-         0b01111111,
-         0b01000001,
-         0b01000001,
-         0b01111111
-      };
 
       if ( i < (bars-1) )
       {
@@ -441,8 +433,9 @@ void UI_DisplayARDF_FreqCh(bool updatenow)
 
 void UI_DisplayARDF(void)
 {
+   const uint8_t vfo = gEeprom.RX_VFO;
+   const t_ardf_gain_cheat_type gain_cheat_type = ARDF_ActiveGainCheatType(vfo);
    char buffer[16];
-   uint8_t vfo = gEeprom.RX_VFO;
    uint8_t xpos = 0;
 
    UI_DisplayClear();
@@ -469,15 +462,10 @@ void UI_DisplayARDF(void)
       xpos = 57;
    }
 
-   if ( (ARDF_ActVfoHasGainRemember(vfo) != false) && (ARDF_ActiveGainCheatType(vfo) != ARDF_NO_GAIN_CHEAT) )
+   if ( ARDF_ActiveGainCheatType(vfo) != ARDF_NO_GAIN_CHEAT )
    {
-      // gain cheat and gain remember active
-      sprintf(buffer, "%d", -(int8_t)ardf_type_gain_cheat[vfo][gARDFActiveFox] );
-   }
-   else if ( (ARDF_ActVfoHasGainRemember(vfo) == false) && (ARDF_ActiveGainCheatType(vfo) != ARDF_NO_GAIN_CHEAT) )
-   {
-      // gain cheat active and gain remember not active
-      sprintf(buffer, "%d", -(int8_t)ardf_type_gain_cheat[vfo][0] );
+      // gain cheat active
+      sprintf(buffer, "%d", -(int8_t)gain_cheat_type );
    }
    else
    {

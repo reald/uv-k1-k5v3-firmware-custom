@@ -83,7 +83,7 @@ typedef enum
 
 
 extern const t_ardf_gain_table ardf_gain_table[];
-extern const char *ardf_rssi2distance[];
+extern const char * const ardf_rssi2distance[];
 
 extern uint8_t               ardf_gain_index[2][ARDF_NUM_FOX_MAX];
 extern t_ardf_gain_cheat_type ardf_type_gain_cheat[2][ARDF_NUM_FOX_MAX];

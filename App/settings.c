@@ -1195,14 +1195,15 @@ void SETTINGS_SaveChannel(uint16_t Channel, uint8_t VFO, const VFO_Info_t *pVFO,
 
         State = (State_t *)Buf;
 
+        State -> _32[0] = pVFO->freq_config_RX.Frequency;
+
 #ifdef ENABLE_ARDF
         if ( ARDF_ActiveGainCheatType(VFO) >= ARDF_HARMONIC_2 )
         {
-            ARDF_StopGainCheatFox(); // prevent saving a harmonic
+            State -> _32[0] = gARDFGainCheatBaseFrequency[VFO] / 10; // harmonic active, save base frequency instead
         }
 #endif
 
-        State -> _32[0] = pVFO->freq_config_RX.Frequency;
         State -> _32[1] = pVFO->TX_OFFSET_FREQUENCY;
 
         State = (State_t *)(Buf + 0x8);

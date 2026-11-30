@@ -41,7 +41,7 @@ t_ardf_gain_cheat_type ardf_type_gain_cheat[2][ARDF_NUM_FOX_MAX];
 // attenuation model (forest): 30 dB signal difference is factor 10 in distance
 // 30 dB => 6 gain steps (of 5 dB)
 // distance factor would be: nthroot(10, 6) = 1.4678
-const char *ardf_rssi2distance [] = {"10m", "15m", "20m", "30m", "50m", "70m", "100m", "150m", "200m", "300m", "500m", "700m", "1km", "1k5", "2km", "3km", "xxx"}; // simplified distances!
+const char * const ardf_rssi2distance [] = {"10m", "15m", "20m", "30m", "50m", "70m", "100m", "150m", "200m", "300m", "500m", "700m", "1km", "1k5", "2km", "3km", "xxx"}; // simplified distances!
 
 #define RSSI2DISTANCE_100M_IDX 6
 
@@ -286,7 +286,7 @@ void ARDF_10ms(void)
    {
       // new fox cycle
       __disable_irq();
-      gARDFTime10ms -= gARDFFoxDuration10ms_corr;
+      gARDFTime10ms %= gARDFFoxDuration10ms_corr;
       __enable_irq();
 
 
@@ -294,12 +294,16 @@ void ARDF_10ms(void)
       if ( gARDFFoxDuration10ms >= gARDFFoxDuration10ms_corr )
       {
          // internal clock too slow. add not seen ticks
+         __disable_irq();
          gARDFCnt10msCorr += (gARDFFoxDuration10ms - gARDFFoxDuration10ms_corr); // fixme: disabling irq necessary?
+         __enable_irq();
       }
       else
       {
          // internal clock too fast. subtract additional ticks
+         __disable_irq();
          gARDFCnt10msCorr -= (gARDFFoxDuration10ms_corr - gARDFFoxDuration10ms);
+         __enable_irq();
       }
 
       // reset temperature for new cycle
@@ -632,7 +636,7 @@ int32_t ARDF_GetRestTime_s(void)
       return 0;
    }
 
-   rest = (duration - time) + ((time * (duration - corr)) / corr);
+   rest = (duration - time) - ((time * (duration - corr)) / corr);
 
    if ( rest < 0 )
    {
@@ -705,14 +709,13 @@ void ARDF_DoGainCheat(void)
 
    if ( RX_freq_check(frequency) < 0 )
    {
-      // frequency not allowed
+      // frequency not allowed. should never happen because ARDF_ChangeGainCheat() will check before activating new ActiveGainCheatType
       gARDFPlayEndBeep = true;
       AUDIO_PlayBeep( BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL );
       gARDFPlayEndBeep = false;
 
       return;
    }
-
 
    gRxVfo->freq_config_RX.Frequency = frequency;
    BK4819_SetFrequency(frequency);
@@ -759,28 +762,17 @@ void ARDF_UndoGainCheat(void)
    else if ( (ARDF_ActiveGainCheatType(vfo) == ARDF_HARMONIC_2) || (ARDF_ActiveGainCheatType(vfo) == ARDF_HARMONIC_3) )
    {
       // undo harmonic
-      frequency = gARDFGainCheatBaseFrequency[vfo] / 10;
+      frequency = gARDFGainCheatBaseFrequency[vfo] / 10; // gARDFGainCheatBaseFrequency[vfo] contains valid return frequency
+      gRxVfo->freq_config_RX.Frequency = frequency;
+      BK4819_SetFrequency(frequency);
+      // not gRequestSaveChannel = 1 because gain cheat must not be saved!
+
+      uint16_t reg = BK4819_ReadRegister(BK4819_REG_30);
+      BK4819_WriteRegister(BK4819_REG_30, reg & ~BK4819_REG_30_ENABLE_VCO_CALIB);
+      BK4819_WriteRegister(BK4819_REG_30, reg);
+
+      BK4819_PickRXFilterPathBasedOnFrequency(frequency);
    }
-
-   if ( RX_freq_check(frequency) < 0 )
-   {
-      // frequency not allowed. should never happen because gARDFGainCheatBaseFrequency[vfo] must contain valid return frequency
-      gARDFPlayEndBeep = true;
-      AUDIO_PlayBeep( BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL );
-      gARDFPlayEndBeep = false;
-
-      return;
-   }
-
-   gRxVfo->freq_config_RX.Frequency = frequency;
-   BK4819_SetFrequency(frequency);
-   // not gRequestSaveChannel = 1 because gain cheat must not be saved!
-
-   uint16_t reg = BK4819_ReadRegister(BK4819_REG_30);
-   BK4819_WriteRegister(BK4819_REG_30, reg & ~BK4819_REG_30_ENABLE_VCO_CALIB);
-   BK4819_WriteRegister(BK4819_REG_30, reg);
-
-   BK4819_PickRXFilterPathBasedOnFrequency(frequency);
 
    return;
 

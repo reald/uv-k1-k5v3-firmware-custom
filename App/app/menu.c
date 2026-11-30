@@ -603,10 +603,10 @@ void MENU_AcceptSetting(void)
                 gSubMenuSelection = 3;
 
                 // DF simple settings
+                ARDF_DisableGainCheat();
                 gARDFNumFoxes = 0;
                 gARDFGainRemember = 0;
                 gEeprom.SQUELCH_LEVEL = 0;
-                ARDF_DisableGainCheat();
             }
 
             if ( (gSubMenuSelection & 0x01) != 0 )
@@ -627,11 +627,22 @@ void MENU_AcceptSetting(void)
 
             if ( ((gSetting_ARDFEnable & 0x01) + (gARDFDFSimpleMode << 1)) != gSubMenuSelection )
             {
-                // value changed
+                // value changed (ARDF, DF simple or off)
                 ARDF_DisableGainCheat(); // always disable gain cheat if ardf mode is changed
 
                 gSetting_ARDFEnable = gSubMenuSelection & 0x01;
                 gARDFDFSimpleMode = (gSubMenuSelection >> 1) & 0x01;
+
+                if ( (gSetting_ARDFEnable != false) && (gARDFDFSimpleMode == false) )
+                {
+                   // normal ardf mode activated
+                   if ( (gARDFNumFoxes == 0) && (gARDFGainRemember == 0) )
+                   {
+                      // maybe we had df simple before. restore defaults
+                      gARDFNumFoxes = ARDF_DEFAULT_NUM_FOXES;
+                      gARDFGainRemember = ARDF_DEFAULT_GAIN_REMEMBER;
+                   }
+                }
 
                 // change to default gain
                 ARDF_init();
@@ -720,11 +731,11 @@ void MENU_AcceptSetting(void)
 
             if ( gARDFGainRemember != gSubMenuSelection )
             {
-                // value updated
-                gARDFGainRemember = gSubMenuSelection;
-
                 // disable gain cheat if gain remember is switched. could be more precise but (too) many cases to be covered.
                 ARDF_DisableGainCheat();
+
+                // value updated
+                gARDFGainRemember = gSubMenuSelection;
 
                 gARDFRequestSaveEEPROM = true;
             }
