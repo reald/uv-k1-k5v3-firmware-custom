@@ -50,7 +50,7 @@
 #define ARDF_K2_RAW_MAX 500
 
 #define ARDF_RSSI0_MAX 226
-#define ARDF_RSSI0_GAINCHEAT_IDX_STEP 9 // signal with gain cheat on is very roughly about 45 dB = 9 * 5 dB/step lower
+#define ARDF_RSSI0_GAINCHEAT_IDX_STEP 8 // signal with gain cheat on is very roughly about 40 dB = 8 * 5 dB/step lower
 #define ARDF_LNA_OFF_WITH_GAIN_GAINIDX 3 // gain index in lna off with gain mode. 3 => 15dB
 
 #define ARDF_TEMP_RESOLUTION 10

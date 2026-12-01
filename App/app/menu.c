@@ -606,7 +606,6 @@ void MENU_AcceptSetting(void)
                 ARDF_DisableGainCheat();
                 gARDFNumFoxes = 0;
                 gARDFGainRemember = 0;
-                gEeprom.SQUELCH_LEVEL = 0;
             }
 
             if ( (gSubMenuSelection & 0x01) != 0 )
@@ -614,6 +613,7 @@ void MENU_AcceptSetting(void)
                 // an ARDF mode was switched on. make sure to use RxMode MAIN_ONLY!
                 gEeprom.DUAL_WATCH = DUAL_WATCH_OFF;
                 gEeprom.CROSS_BAND_RX_TX = CROSS_BAND_OFF;
+                gEeprom.SQUELCH_LEVEL = 0;
 
                 #ifdef ENABLE_FEAT_F4HWN
                     gDW = gEeprom.DUAL_WATCH;

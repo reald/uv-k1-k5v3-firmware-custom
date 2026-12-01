@@ -96,6 +96,7 @@ int16_t           gARDFdebug2 = 0;
 #endif
 
 static uint8_t    last_vfo = 0;
+static uint16_t   rssimaxhold_cnt = 0;
 
 
 
@@ -241,7 +242,6 @@ static void ARDF_UpdatePredictedDistIdx(void)
 
 void ARDF_10ms(void)
 {
-   static uint16_t rssimaxhold_cnt = 0;
    static uint8_t vfo_change_gaincheat_delay = 0;
 
    uint8_t vfo = gEeprom.RX_VFO;
@@ -295,7 +295,7 @@ void ARDF_10ms(void)
       {
          // internal clock too slow. add not seen ticks
          __disable_irq();
-         gARDFCnt10msCorr += (gARDFFoxDuration10ms - gARDFFoxDuration10ms_corr); // fixme: disabling irq necessary?
+         gARDFCnt10msCorr += (gARDFFoxDuration10ms - gARDFFoxDuration10ms_corr);
          __enable_irq();
       }
       else
@@ -616,8 +616,14 @@ bool ARDF_ActVfoHasGainRemember(uint8_t vfo)
 
 void ARDF_ActivateGainIndex(void)
 {
+   if ( !gSetting_ARDFEnable )
+   {
+      return;
+   }
+
    BK4819_WriteRegister( BK4819_REG_13, ardf_gain_table[ ARDF_Get_GainIndex(gEeprom.RX_VFO) ].reg_val );
    gARDFRssiMax = 0;
+   rssimaxhold_cnt = 0;
    gUpdateDisplay = true;
 }
 
@@ -650,7 +656,14 @@ int32_t ARDF_GetRestTime_s(void)
 
 int8_t ARDF_Get_GainDiff(void)
 {
-   return ARDF_ORIG_GAIN_DB - ardf_gain_table[ ARDF_Get_GainIndex(gEeprom.RX_VFO) ].gain_dB;
+   int8_t gaindiff = ARDF_ORIG_GAIN_DB - ardf_gain_table[ ARDF_Get_GainIndex(gEeprom.RX_VFO) ].gain_dB;
+
+   if ( ARDF_ActiveGainCheatType(gEeprom.RX_VFO) != ARDF_NO_GAIN_CHEAT )
+   {
+      gaindiff += ARDF_RSSI0_GAINCHEAT_IDX_STEP * 5;
+   }
+
+   return gaindiff;
 }
 
 
