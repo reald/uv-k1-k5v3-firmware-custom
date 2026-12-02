@@ -322,6 +322,7 @@ void UI_DisplayARDF_FreqCh(bool updatenow)
    uint8_t vfo = gEeprom.RX_VFO;
    uint8_t line = (2 + 4*gARDFDFSimpleMode);
    uint8_t *p_line = gFrameBuffer[line];
+   const t_ardf_gain_cheat_type active_gain_cheat_type = ARDF_ActiveGainCheatType(vfo);
 
    if ( gLowBattery && !gLowBatteryConfirmed && (gARDFDFSimpleMode==0) )
       return;
@@ -329,7 +330,7 @@ void UI_DisplayARDF_FreqCh(bool updatenow)
    // clear half line with frequency
    memset(p_line + start_col, 0, LCD_WIDTH - start_col);
 
-   if ( ( IS_FREQ_CHANNEL(gEeprom.ScreenChannel[vfo]) && (ARDF_ActiveGainCheatType(vfo) == ARDF_NO_GAIN_CHEAT) )
+   if ( ( IS_FREQ_CHANNEL(gEeprom.ScreenChannel[vfo]) && (active_gain_cheat_type == ARDF_NO_GAIN_CHEAT) )
         || ( (gARDFMemModeFreqToggleCnt_s >= ARDF_MEM_MODE_FREQ_TOGGLE_S) && (gInputBoxIndex == 0) ) )
    {
       // frequency mode without gain cheat
@@ -356,46 +357,60 @@ void UI_DisplayARDF_FreqCh(bool updatenow)
       }
 
    }
-   else if ( ARDF_ActiveGainCheatType(vfo) != ARDF_NO_GAIN_CHEAT )
+   else if ( active_gain_cheat_type != ARDF_NO_GAIN_CHEAT )
    {
       // gain cheat active
 
-      if ( (gInputBoxIndex == 0) && (ARDF_ActiveGainCheatType(vfo) == ARDF_INT_LNA_OFF_WITH_GAIN) )
+      const char *text = NULL;
+
+      if ( gInputBoxIndex == 0 )
       {
-         sprintf(buffer, "LNA O%+2d", ARDF_Get_GainDB() );
+         // no frequency/memory input
+         switch ( active_gain_cheat_type )
+         {
+            case ARDF_INT_LNA_OFF_WITH_GAIN:
+               sprintf( buffer, "LNA O%+2d", ARDF_Get_GainDB() );
+               text = buffer;
+               break;
+            case ARDF_INT_LNA_OFF:
+                text = "LNA OFF";
+                break;
+            case ARDF_HARMONIC_2:
+                text = "2. HARM";
+                break;
+            case ARDF_HARMONIC_3:
+                text = "3. HARM";
+                break;
+            default:
+                break;
+         }
       }
-      else if ( (gInputBoxIndex == 0) && (ARDF_ActiveGainCheatType(vfo) == ARDF_INT_LNA_OFF) )
+
+      if ( text == NULL )
       {
-         sprintf(buffer, "LNA OFF" );
-      }
-      else if ( (gInputBoxIndex == 0) && (ARDF_ActiveGainCheatType(vfo) == ARDF_HARMONIC_2) )
-      {
-         sprintf(buffer, "2. HARM" );
-      }
-      else if ( (gInputBoxIndex == 0) && (ARDF_ActiveGainCheatType(vfo) == ARDF_HARMONIC_3) )
-      {
-         sprintf(buffer, "3. HARM" );
-      }
-      else
-      {
+         // input running: show the input text
          if ( IS_FREQ_CHANNEL(gEeprom.ScreenChannel[vfo]) )
          {
+            // frequency mode
             const char * ascii = INPUTBOX_GetAscii();
             sprintf(buffer, "%.3s.%.3s", ascii, ascii + 3);
          }
          else
          {
-            sprintf(buffer, "M%.3s", INPUTBOX_GetAscii() );  // show the input text
+            // memory mode
+            sprintf(buffer, "M%.3s", INPUTBOX_GetAscii() );
          }
+         text = buffer;
       }
+
 
       if ( gARDFDFSimpleMode==0 )
       {
-         UI_PrintStringSmallBold(buffer, start_col, 0, line);
+         UI_PrintStringSmallBold(text, start_col, 0, line);
       }
       else
       {
-         UI_PrintStringSmallNormal(buffer, start_col, 0, line);
+         UI_PrintStringSmallNormal(text, start_col, 0, line);
       }
 
    }
