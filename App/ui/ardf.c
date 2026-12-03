@@ -150,7 +150,7 @@ void UI_DisplayARDF_RSSIBar(bool updatenow)
    memset(p_line, 0, LCD_WIDTH);
 
    int16_t rssi_dBm = BK4819_GetRSSI_dBm()
-                      + ARDF_Get_GainDiff() // shows the signal strength before the attenuators/lnas, not attenuated amplitude
+                      + ARDF_GetGainDiff() // shows the signal strength before the attenuators/lnas, not attenuated amplitude
                       + dBmCorrTable[gRxVfo->Band];
 
    s_level = UI_ARDF_dBm2level(rssi_dBm);
@@ -369,7 +369,7 @@ void UI_DisplayARDF_FreqCh(bool updatenow)
          switch ( active_gain_cheat_type )
          {
             case ARDF_INT_LNA_OFF_WITH_GAIN:
-               sprintf( buffer, "LNA O%+2d", ARDF_Get_GainDB() );
+               sprintf( buffer, "LNA O%+2d", ARDF_GetGainDB() );
                text = buffer;
                break;
             case ARDF_INT_LNA_OFF:
@@ -485,7 +485,7 @@ void UI_DisplayARDF(void)
    else
    {
       // show normal index
-      sprintf(buffer, "%02d", ARDF_Get_GainIndex(vfo) );
+      sprintf(buffer, "%02d", ARDF_GetGainIndex(vfo) );
    }
 
    UI_DisplayFrequency(buffer, xpos, 0, false);

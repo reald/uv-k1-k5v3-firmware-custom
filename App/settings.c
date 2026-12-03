@@ -809,46 +809,39 @@ void SETTINGS_SaveARDF(void)
 {
     union {
         struct {
-            uint16_t free0;
-            uint16_t ARDFRSSI0At100m;
-            uint32_t FoxDuration;
+            uint16_t free0; // [0-1]
+            uint16_t ARDFRSSI0At100m; // [2-3]
+            uint32_t FoxDuration; // [4-7]
+
+            int16_t  ARDFClockCorrAddTicksPerMin_K1; // [8-9]
+
+            uint8_t  ARDFEnable:1; // [10]
+            uint8_t  NumFoxes:4; // [10]
+            uint8_t  GainRemember:2; // [10]
+            uint8_t  DFSimpleMode:1; // [10]
+
+            uint8_t  CycleEndBeep_s;// [11]
+            int16_t  ARDFClockCorrAddTicksPerMin_K2; // [12-13]
+            uint16_t free1; // [14-15]
+
         };
-        uint8_t __raw[8];
+        uint8_t __raw[16];
     } __attribute__((packed)) ARDFCfg;
 
-    union {
-        struct {
-            int16_t  ARDFClockCorrAddTicksPerMin_K1;
-
-            uint8_t  ARDFEnable:1;
-            uint8_t  NumFoxes:4;
-            uint8_t  GainRemember:2;
-            uint8_t  DFSimpleMode:1;
-
-            uint8_t  CycleEndBeep_s;
-            int16_t  ARDFClockCorrAddTicksPerMin_K2;
-            uint16_t free1;
-
-        };
-        uint8_t __raw[8];
-    } __attribute__((packed)) ARDFCfg2;
-
     memset(ARDFCfg.__raw, 0xFF, sizeof(ARDFCfg.__raw));
-    memset(ARDFCfg2.__raw, 0xFF, sizeof(ARDFCfg2.__raw));
 
     ARDFCfg.ARDFRSSI0At100m = gARDFRssi0At100m;
     ARDFCfg.FoxDuration = gARDFFoxDuration10ms;
 
-    ARDFCfg2.ARDFClockCorrAddTicksPerMin_K1 = gARDFClockCorrAddTicksPerMin_K1;
-    ARDFCfg2.ARDFEnable = gSetting_ARDFEnable;
-    ARDFCfg2.NumFoxes = gARDFNumFoxes;
-    ARDFCfg2.GainRemember = gARDFGainRemember;
-    ARDFCfg2.DFSimpleMode = gARDFDFSimpleMode;
-    ARDFCfg2.CycleEndBeep_s = gARDFCycleEndBeep_s;
-    ARDFCfg2.ARDFClockCorrAddTicksPerMin_K2 = gARDFClockCorrAddTicksPerMin_K2;
+    ARDFCfg.ARDFClockCorrAddTicksPerMin_K1 = gARDFClockCorrAddTicksPerMin_K1;
+    ARDFCfg.ARDFEnable = gSetting_ARDFEnable;
+    ARDFCfg.NumFoxes = gARDFNumFoxes;
+    ARDFCfg.GainRemember = gARDFGainRemember;
+    ARDFCfg.DFSimpleMode = gARDFDFSimpleMode;
+    ARDFCfg.CycleEndBeep_s = gARDFCycleEndBeep_s;
+    ARDFCfg.ARDFClockCorrAddTicksPerMin_K2 = gARDFClockCorrAddTicksPerMin_K2;
 
-    PY25Q16_WriteBuffer(0x00D000, ARDFCfg.__raw, sizeof(ARDFCfg.__raw), true);
-    PY25Q16_WriteBuffer(0x00D000 + 0x08, ARDFCfg2.__raw, sizeof(ARDFCfg2.__raw), true);
+    PY25Q16_WriteBuffer(0x00D000, ARDFCfg.__raw, sizeof(ARDFCfg.__raw), false);
 
 }
 

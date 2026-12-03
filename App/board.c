@@ -213,15 +213,23 @@ int32_t BOARD_ADC_GetTemperature(void)
     // BOARD_ADC_GetBatteryInfo().
     LL_ADC_REG_SetSequencerRanks(ADC1, LL_ADC_REG_RANK_1, LL_ADC_CHANNEL_8);
 
-    const uint32_t vddaMv = (VREFINT_TYP_MV * __LL_ADC_DIGITAL_SCALE(LL_ADC_RESOLUTION_12B)) / vrefintRaw;
+    if ( vrefintRaw != 0 )
+    {
+       const uint32_t vddaMv = (VREFINT_TYP_MV * __LL_ADC_DIGITAL_SCALE(LL_ADC_RESOLUTION_12B)) / vrefintRaw;
 
-    return __LL_ADC_CALC_TEMPERATURE_TYP_PARAMS(
-        TEMPSENSOR_AVGSLOPE_UV,
-        TEMPSENSOR_V30_MV,
-        TEMPSENSOR_CAL_TEMP,
-        vddaMv,
-        tempRaw,
-        LL_ADC_RESOLUTION_12B);
+       return __LL_ADC_CALC_TEMPERATURE_TYP_PARAMS(
+          TEMPSENSOR_AVGSLOPE_UV,
+          TEMPSENSOR_V30_MV,
+          TEMPSENSOR_CAL_TEMP,
+          vddaMv,
+          tempRaw,
+          LL_ADC_RESOLUTION_12B);
+    }
+    else
+    {
+       return 0;
+    }
+
 }
 
 
