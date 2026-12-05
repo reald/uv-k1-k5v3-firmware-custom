@@ -46,6 +46,7 @@
     #include "sram-overlay.h"
 #endif
 
+
 #if defined(ENABLE_OVERLAY)
     void BOARD_FLASH_Init(void)
     {
@@ -153,9 +154,12 @@ void BOARD_ADC_Init(void)
     LL_ADC_REG_SetDMATransfer(ADC1, LL_ADC_REG_DMA_TRANSFER_NONE);
     LL_ADC_REG_SetSequencerLength(ADC1, LL_ADC_REG_SEQ_SCAN_DISABLE);
     LL_ADC_REG_SetSequencerDiscont(ADC1, LL_ADC_REG_SEQ_DISCONT_DISABLE);
-    LL_ADC_REG_SetSequencerDiscont(ADC1, LL_ADC_REG_SEQ_DISCONT_DISABLE);
     LL_ADC_REG_SetSequencerRanks(ADC1, LL_ADC_REG_RANK_1, LL_ADC_CHANNEL_8);
     LL_ADC_SetChannelSamplingTime(ADC1, LL_ADC_CHANNEL_8, LL_ADC_SAMPLINGTIME_41CYCLES_5);
+
+
+
+
     LL_ADC_SetChannelSamplingTime(ADC1, LL_ADC_CHANNEL_TEMPSENSOR, LL_ADC_SAMPLINGTIME_239CYCLES_5); // 15us sample time (PY32F071_Datasheet_V0.8.pdf 5.3.15). ADC clock is PCLK/4=48 MHz/4=12 MHz, 239.5 cycles=20us is > 15us
     LL_ADC_SetChannelSamplingTime(ADC1, LL_ADC_CHANNEL_VREFINT, LL_ADC_SAMPLINGTIME_239CYCLES_5); // 15us sample time (PY32F071_Datasheet_V0.8.pdf 5.3.15). ADC clock is PCLK/4=48 MHz/4=12 MHz, 239.5 cycles=20us is > 15us
 
@@ -170,12 +174,15 @@ void BOARD_ADC_Init(void)
 
 void BOARD_ADC_GetBatteryInfo(uint16_t *pVoltage, uint16_t *pCurrent)
 {
+
     LL_ADC_REG_StartConversionSWStart(ADC1);
     while (!LL_ADC_IsActiveFlag_EOS(ADC1))
         ;
-    LL_ADC_ClearFlag_JEOS(ADC1);
+
+    LL_ADC_ClearFlag_EOS(ADC1);
 
     *pVoltage = LL_ADC_REG_ReadConversionData12(ADC1);
+
     *pCurrent = 0;
 }
 
@@ -188,16 +195,14 @@ void BOARD_ADC_GetBatteryInfo(uint16_t *pVoltage, uint16_t *pCurrent)
 #define VREFINT_TYP_MV           1200  // VREFINT, typ. (mV)
 
 // Selects Channel as the (single) regular sequencer rank and returns its
-// raw 12-bit conversion result. Shared helper for both internal channels;
-// BOARD_ADC_GetBatteryInfo() above leaves the sequencer parked on the
-// battery channel (8) between calls, so this restores that afterwards.
+// raw 12-bit conversion result. Shared helper for both internal channels
 static uint16_t ADC_ReadChannel(uint32_t Channel)
 {
     LL_ADC_REG_SetSequencerRanks(ADC1, LL_ADC_REG_RANK_1, Channel);
     LL_ADC_REG_StartConversionSWStart(ADC1);
     while (!LL_ADC_IsActiveFlag_EOS(ADC1))
         ;
-    LL_ADC_ClearFlag_JEOS(ADC1);
+    LL_ADC_ClearFlag_EOS(ADC1);
 
     return LL_ADC_REG_ReadConversionData12(ADC1);
 }
@@ -248,7 +253,7 @@ void BOARD_Init(void)
     BK1080_Init0();
 #endif
 
-#if defined(ENABLE_UART) || defined(ENABLED_AIRCOPY)
+#if defined(ENABLE_UART) || defined(ENABLE_AIRCOPY)
     CRC_Init();
 #endif
 

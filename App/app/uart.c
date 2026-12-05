@@ -545,6 +545,8 @@ static void CMD_0542(uint32_t Port)
     SendReply(Port, &Reply, sizeof(Reply));
 }
 
+
+
 static void CMD_0543(uint32_t Port)
 {
     REPLY_0543_t Reply;
@@ -559,9 +561,16 @@ static void CMD_0543(uint32_t Port)
     SendReply(Port, &Reply, sizeof(Reply));
 }
 
+
+
 static void CMD_0544(uint32_t Port, const uint8_t *pBuffer)
 {
     const CMD_0544_t *pCmd = (const CMD_0544_t *)pBuffer;
+
+    if ( pCmd->Header.Size != sizeof(CMD_0544_t) )
+    {
+        return;
+    }
 
     gARDFClockCorrAddTicksPerMin_K1 = LIMIT_TO_RANGE(pCmd->ARDFClockCorrAddTicksPerMin_K1, ARDF_K1_RAW_MIN, ARDF_K1_RAW_MAX);
     gARDFClockCorrAddTicksPerMin_K2 = LIMIT_TO_RANGE(pCmd->ARDFClockCorrAddTicksPerMin_K2, ARDF_K2_RAW_MIN, ARDF_K2_RAW_MAX);
@@ -570,10 +579,9 @@ static void CMD_0544(uint32_t Port, const uint8_t *pBuffer)
 
     CMD_0542(Port);
 }
-
-
-
 #endif
+
+
 
 #ifdef ENABLE_EXTRA_UART_CMD
 // read RSSI

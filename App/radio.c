@@ -1014,6 +1014,13 @@ void RADIO_SetTxParameters(void)
     return;
 #endif
 
+#ifdef ENABLE_ARDF
+    if ( gSetting_ARDFEnable )
+    {
+       return;
+    }
+#endif
+
     #ifdef ENABLE_FEAT_F4HWN_NARROWER
         if(Bandwidth == BK4819_FILTER_BW_NARROW && gSetting_set_nfm == 1)
         {
