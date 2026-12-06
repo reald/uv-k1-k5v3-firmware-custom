@@ -398,7 +398,7 @@ void UI_DisplayARDF_FreqCh(bool updatenow)
          else
          {
             // memory mode
-            sprintf(buffer, "M%.3s", INPUTBOX_GetAscii() );
+            sprintf(buffer, "M %.4s", INPUTBOX_GetAscii() );
          }
          text = buffer;
       }

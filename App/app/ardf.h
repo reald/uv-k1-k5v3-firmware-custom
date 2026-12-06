@@ -113,7 +113,7 @@ extern uint16_t              gARDFTempCnt;
 
 #ifdef ARDF_ENABLE_SHOW_DEBUG_DATA
 extern int16_t               gARDFdebug;
-extern int16_t               gARDFdebug2;
+extern uint32_t              gARDFdebug2;
 #endif
 
 

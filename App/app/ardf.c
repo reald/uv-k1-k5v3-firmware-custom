@@ -92,7 +92,7 @@ uint16_t          gARDFTempCnt = 0;
 
 #ifdef ARDF_ENABLE_SHOW_DEBUG_DATA
 int16_t           gARDFdebug = 0;
-int16_t           gARDFdebug2 = 0;
+uint32_t          gARDFdebug2 = 0;
 #endif
 
 static uint8_t    last_vfo = 0;
@@ -451,7 +451,6 @@ void ARDF_500ms(void)
 
    gARDFFoxDuration10ms_corr = ARDF_DURATION_CORR(gARDFFoxDuration10ms, ARDF_TEMPERATURE(), gARDFClockCorrAddTicksPerMin_K1, gARDFClockCorrAddTicksPerMin_K2);
 
-
    if ( gSetting_ARDFEnable && gScreenToDisplay==DISPLAY_MAIN )
    {
       // switch to ardf screen
@@ -714,7 +713,6 @@ void ARDF_DoGainCheat(void)
    const uint8_t vfo = gEeprom.RX_VFO;
    const t_ardf_gain_cheat_type active_gain_cheat_type = ARDF_ActiveGainCheatType(vfo);
    uint8_t activefox = gARDFActiveFox;
-   uint32_t frequency = 0;
 
    if ( ARDF_ActVfoHasGainRemember(vfo) == false )
    {
@@ -754,7 +752,7 @@ void ARDF_DoGainCheat(void)
    ARDF_SetRxFrequency(frequency10Hz);
    // not gRequestSaveChannel = 1 because gain cheat must not be saved!
 
-   BK4819_PickRXFilterPathBasedOnFrequency(frequency);
+   BK4819_PickRXFilterPathBasedOnFrequency(frequency10Hz);
 
    return;
 }
@@ -764,7 +762,6 @@ void ARDF_DoGainCheat(void)
 void ARDF_UndoGainCheat(void)
 {
    // disables gain cheat temporary but stays in gain cheat mode
-
    uint8_t vfo = gEeprom.RX_VFO;
    uint8_t activefox = gARDFActiveFox;
 
