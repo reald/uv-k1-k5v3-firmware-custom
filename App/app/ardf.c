@@ -41,7 +41,7 @@ t_ardf_gain_cheat_type ardf_type_gain_cheat[2][ARDF_NUM_FOX_MAX];
 // attenuation model (forest): 30 dB signal difference is factor 10 in distance
 // 30 dB => 6 gain steps (of 5 dB)
 // distance factor would be: nthroot(10, 6) = 1.4678
-const char * const ardf_rssi2distance [] = {"10m", "15m", "20m", "30m", "50m", "70m", "100m", "150m", "200m", "300m", "500m", "700m", "1km", "1k5", "2km", "3km", "xxx"}; // simplified distances!
+const char * const ardf_rssi2distance [] = {"10m", "15m", "20m", "30m", "50m", "70m", "100", "150", "200", "300", "500", "700", "1km", "1k5", "2km", "3km", "xxx"}; // simplified distances!
 
 #define RSSI2DISTANCE_100M_IDX 6
 
@@ -401,12 +401,11 @@ void ARDF_10ms(void)
          }
          ARDF_UpdatePredictedDistIdx();
 
-         UI_DisplayARDF_Distance(true);
-
          // reset max level
          gARDFRssiMax = BK4819_GetRSSI();
          rssimaxhold_cnt = 0;
       }
+      UI_DisplayARDF_Distance(true);
       UI_DisplayARDF_RSSI(true);
 
 #ifdef ARDF_ENABLE_SHOW_DEBUG_DATA

@@ -226,25 +226,27 @@ void UI_DisplayARDF_Timer(void)
 
    UI_DisplayFrequency(buffer, 12, 0, false);
 
-   // note: ST7565_BlitLine(0/1) for this screen update is called in UI_DisplayARDF_RSSI()
+   // note: ST7565_BlitLine(0/1) for this screen update is called in UI_DisplayARDF_Distance()
 }
 
 
 
 void UI_DisplayARDF_RSSI(bool updatenow)
 {
+   const uint8_t start_col = 92;
    char buffer[4];
 
    if ( gLowBattery && !gLowBatteryConfirmed && (gARDFDFSimpleMode==0) )
       return;
 
    sprintf(buffer, "%03d", gARDFRssiMax);
-   UI_DisplayFrequency(buffer, 89, 0, false);
+
+   UI_PrintString(buffer, start_col, 127, 4, 10); // 7 pixel font, 10 pixel distance by padding 3 empty columns behind character
 
    if ( updatenow != false )
    {
-      ST7565_BlitLine(0);
-      ST7565_BlitLine(1);
+      ST7565_BlitLine(4);
+      ST7565_BlitLine(5);
    }
 }
 
@@ -252,9 +254,9 @@ void UI_DisplayARDF_RSSI(bool updatenow)
 
 void UI_DisplayARDF_Distance(bool updatenow)
 {
-   const uint8_t start_col = 89;
+   const uint8_t start_col = 87;
    char buffer[8];
-   uint8_t *p_line = gFrameBuffer[3];
+   uint8_t *p_line;
    int16_t distance_idx = gARDFDistanceIdx;
 
    if ( gLowBattery && !gLowBatteryConfirmed && (gARDFDFSimpleMode==0) )
@@ -265,10 +267,10 @@ void UI_DisplayARDF_Distance(bool updatenow)
       // only in ARDF mode, not in DF simple
 
       // erase screenbuffer because following string has variable length and does not overwrite everything
-      p_line = gFrameBuffer[4];
+      p_line = gFrameBuffer[0];
       memset(&p_line[start_col], 0x00, LCD_WIDTH - start_col);
 
-      p_line = gFrameBuffer[5];
+      p_line = gFrameBuffer[1];
       memset(&p_line[start_col], 0x00, LCD_WIDTH - start_col);
 
       if ( (gARDFRssi0At100m != 0) && (0 <= distance_idx) )
@@ -276,22 +278,14 @@ void UI_DisplayARDF_Distance(bool updatenow)
          // meters only if active and stable value available
          sprintf(buffer, "%s", ardf_rssi2distance[distance_idx]);
 
-         if ( strlen(buffer) == 3 )
-         {
-            UI_PrintString(buffer, start_col+3, 127, 4, 10); // 7 pixel font, 10 pixel distance by padding 3 empty columns behind character
-         }
-         else if ( strlen(buffer) == 4 )
-         {
-            UI_PrintString(buffer, start_col+3, 127, 4, 8); // 7 pixel font, 8 pixel distance by padding 1 empty columns behind character
-         }
-
+         UI_DisplayFrequency(buffer, start_col+(LCD_WIDTH-start_col)/2, 0, true);
       }
    }
 
    if ( updatenow != false )
    {
-      ST7565_BlitLine(4);
-      ST7565_BlitLine(5);
+      ST7565_BlitLine(0);
+      ST7565_BlitLine(1);
    }
 
 }
@@ -466,6 +460,7 @@ void UI_DisplayARDF(void)
 
    if ( gARDFNumFoxes > 0 )
    {
+      // active fox and timer
       uint8_t activefox = gARDFActiveFox + 1;
       if ( activefox >= 10 )
          activefox = 0;
@@ -477,6 +472,7 @@ void UI_DisplayARDF(void)
       xpos = 57;
    }
 
+   // gain index
    if ( ARDF_ActiveGainCheatType(vfo) != ARDF_NO_GAIN_CHEAT )
    {
       // gain cheat active
@@ -490,7 +486,8 @@ void UI_DisplayARDF(void)
 
    UI_DisplayFrequency(buffer, xpos, 0, false);
 
-   UI_DisplayARDF_RSSI(false);
+   // predicted fox distance
+   UI_DisplayARDF_Distance(false);
 
 
    /* 2. small line: active vfo */
@@ -566,7 +563,7 @@ void UI_DisplayARDF(void)
 
    /* 4b. distance prediction */
 
-   UI_DisplayARDF_Distance(false);
+   UI_DisplayARDF_RSSI(false);
 
    /* 5. small line: inactive vfo (but not in DF simple) */
 

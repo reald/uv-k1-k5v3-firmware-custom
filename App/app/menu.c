@@ -603,7 +603,6 @@ void MENU_AcceptSetting(void)
                 gSubMenuSelection = 3;
 
                 // DF simple settings
-                ARDF_DisableGainCheat();
                 gARDFNumFoxes = 0;
                 gARDFGainRemember = 0;
             }
@@ -611,6 +610,7 @@ void MENU_AcceptSetting(void)
             if ( (gSubMenuSelection & 0x01) != 0 )
             {
                 // an ARDF mode was switched on. make sure to use RxMode MAIN_ONLY!
+                ARDF_DisableGainCheat();
                 gEeprom.DUAL_WATCH = DUAL_WATCH_OFF;
                 gEeprom.CROSS_BAND_RX_TX = CROSS_BAND_OFF;
                 gEeprom.SQUELCH_LEVEL = 0;
@@ -621,8 +621,8 @@ void MENU_AcceptSetting(void)
                     gSaveRxMode = true; // why is this necessary here?
                 #endif
 
-                gFlagReconfigureVfos = true;
-                gUpdateStatus        = true;
+                gVfoConfigureMode = VFO_CONFIGURE;
+                gUpdateStatus = true;
             }
 
             if ( ((gSetting_ARDFEnable & 0x01) + (gARDFDFSimpleMode << 1)) != gSubMenuSelection )

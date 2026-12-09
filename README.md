@@ -188,18 +188,16 @@ Modify with UP/DOWN key in 0.1s steps or enter value as *5 digit number* in 1/10
 <img src="images/ardf_screen.png" width=800 />
 
 This pictures shows the radio screen if ARDF mode is enabled. The battery voltage is 8.54V. The second (big) line shows
-active fox (2), seconds left in this fox cycle (5), chosen gain index (0) and the raw received signal strength indicator (RSSI, 151 here).
+active fox (2), seconds left in this fox cycle (5), chosen gain index (0) and the predicted distance to the fox (150m here).
 
 The **bold line** below show the settings for the **active VFO**:
 VFO "A", demodulation "AM", bandwidth mode "W" (wide) and receiving frequency "144.525 MHz".
 
 In the middle the signal strength is shown: -93 dBm / S9 and a strength bar. The value at the end of the line is called *RSSI0* (151). It is
-used for distance calculation and distance calibration. It adds the influence of the selected attenuation (gain index) to the raw RSSI value.
+used for distance calculation and distance calibration ([details see below](#Fox-distance-prediction-and-calibration)).
 
 For the active VFO (A) the gain remember mode (details below) is active so the gain index history table for up to 5 foxes is shown. The active fox number is bold.
-The last column behind the gain remember table shows a rough prediction of the distance to the fox (100m).
-It is roughly estimated out of the normalized signal strength "RSSI0".
-If the received signal is too weak no prediction is shown.
+The last column behind the gain remember table shows the raw received signal strength indicator (RSSI, 100 here).
 
 The last line shows the configuration for the **inactive VFO**. It is recommended to put the fox settings in VFO A and the return beacon on VFO B.
 By long pressing "2 A/B" key can quickly be switched between both configurations.
@@ -227,6 +225,19 @@ the ending of a fox cycle can be configured in menu "EndSig" (1..30s or "off" fo
 before activating this feature with headphones.
 
 
+#### Fox distance prediction and calibration ####
+The distance to the fox is calculated out of a simple model: A change of 30dB in signal strength in a forest is a factor of 10 in distance. This is only
+a rough model. The real signal strength highly depends on the topology of the area and can vary a lot especially in hilly areas. So **do not overestimate
+the predicted value**. If the received signal is too weak no prediction is shown.
+
+The signal strength highly depends on the real transmitted power of the fox and the antenna at your receiver. To calibrate this combination place yourself
+100m away from a transmitting fox. Choose a gain index as low as possible (preferable 0, but NOT negative!). Point your antenna directly to the fox.
+Watch the RSSI0 value (right from the signal strength bar, above the predicted distance) if the fox is transmitting its identifier. Enter the
+observed peak value in the "RSS100" menu.
+If the shown distance values are too low, increase the value of RSS100. If the shown distance values are too high, decrease the value of RSS100.
+The resolution is 0.5dB. A value of 0 disables distance prediction completely.
+
+
 #### Gain Remember Mode ####
 This firmware supports **gain remember** for manual gain control. If gain remember is activated, the
 **manual gain index** is handled **for every fox separately**. At the **beginning of a fox cycle** the **last gain
@@ -243,19 +254,6 @@ different gains in different time slots.)
 You can quickly switch between both VFOs by long pressing "2 (A/B)" or a configured function key (see below).
 
 If gain remember is not activated on the actual VFO or "no timing" is selected (NumFox=0), no gain index history is shown in the lower part of the screen.
-
-
-#### Fox distance prediction and calibration ####
-The distance to the fox is calculated out of a simple model: A change of 30dB in signal strength in a forest is a factor of 10 in distance. This is only
-a rough model. The real signal strength highly depends on the topology of the area and can vary a lot especially in hilly areas. So don´t overestimate
-the predicted value.
-
-The signal strength highly depends on the real transmitted power of the fox and the antenna at your receiver. To calibrate this combination place yourself
-100m away from a transmitting fox. Choose a gain index as low as possible (preferable 0, but NOT negative!). Point your antenna directly to the fox.
-Watch the RSSI0 value (right from the signal strength bar, above the predicted distance) if the fox is transmitting its identifier. Enter the
-observed peak value in the "RSS100" menu.
-If the shown distance values are too low, increase the value of RSS100. If the shown distance values are too high, decrease the value of RSS100.
-The resolution is 0.5dB. A value of 0 disables distance prediction completely.
 
 
 #### Clock Correction ####
