@@ -385,6 +385,9 @@ void ARDF_10ms(void)
 
       UI_DisplayARDF_RSSI(true);
 
+#ifdef ARDF_ENABLE_SHOW_DEBUG_DATA
+      UI_DisplayARDF_Debug();
+#else
       center_line = CENTER_LINE_RSSI;
 
       if ( gARDFDFSimpleMode != false )
@@ -395,6 +398,7 @@ void ARDF_10ms(void)
       {
          UI_DisplayARDF_RSSIBar(true);
       }
+#endif
 
       if ( rssimaxhold_cnt >= 80 )
       {
@@ -417,10 +421,6 @@ void ARDF_10ms(void)
          rssimaxhold_cnt = 0;
       }
       UI_DisplayARDF_Distance(true); // update more often than 0.8s because of timer in same line
-
-#ifdef ARDF_ENABLE_SHOW_DEBUG_DATA
-      UI_DisplayARDF_Debug();
-#endif
 
    }
 

@@ -561,7 +561,7 @@ void UI_DisplayARDF(void)
 
    }
 
-   /* 4b. distance prediction */
+   /* 4b. RSSI */
 
    UI_DisplayARDF_RSSI(false);
 

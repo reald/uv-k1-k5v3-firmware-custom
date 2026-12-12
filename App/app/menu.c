@@ -731,10 +731,11 @@ void MENU_AcceptSetting(void)
 
             if ( gARDFGainRemember != gSubMenuSelection )
             {
+                // value updated
+
                 // disable gain cheat if gain remember is switched. could be more precise but (too) many cases to be covered.
                 ARDF_DisableGainCheat();
 
-                // value updated
                 gARDFGainRemember = gSubMenuSelection;
 
                 gARDFRequestSaveEEPROM = true;
@@ -1845,7 +1846,7 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
 #ifdef ENABLE_ARDF
 
-    if (UI_MENU_GetCurrentMenuId() == MENU_ARDF_FOXDURATION)
+    if ( UI_MENU_GetCurrentMenuId() == MENU_ARDF_FOXDURATION )
     {
         uint32_t Duration10ms;
 
@@ -2284,7 +2285,7 @@ static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
 
 #ifdef ENABLE_ARDF
 
-    if ( UI_MENU_GetCurrentMenuId() == MENU_ARDF_FOXDURATION)
+    if ( UI_MENU_GetCurrentMenuId() == MENU_ARDF_FOXDURATION )
     {
         int32_t duration = (Direction * 10) + gSubMenuSelection;
         if (duration <= 99999)
