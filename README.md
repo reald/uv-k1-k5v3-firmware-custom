@@ -75,7 +75,7 @@ Version 1 devices have no version label, version 2 has "V2", version 3 has "V3" 
 ### NOT COMPATIBLE:
 * Quansheng TK-11 / TK-11(8) :x:
 * Similar looking baofeng radios :x:
-
+* Quansheng UV-K10 Pro: Not supported (yet)
 
 
 ## ARDF Feature Manual
@@ -147,7 +147,7 @@ That's it.
 
 <img src="images/df_screen.png" width=400 />
 
-Main screen in "DF Simple" mode. Gain step 6 is used, received signal strength is 062 (the higher the stronger the signal).
+Main screen in "DF Simple" mode. Gain step 5 is used, received signal strength is 114 (the higher the stronger the signal).
 A means "VFO A" (can be A or B, does not matter), "AM" means amplitude demodulation (selected in the menu before),
 "W" means wide bandwidth (can be "W" or "N", does not really matter). 433.920 is the selected frequency (433.920 MHz).
 

@@ -234,12 +234,6 @@ static void ARDF_UpdatePredictedDistIdx(void)
 
    rssi2distance_idx += steps;
 
-   // if gain cheat is active just guess
-   if ( ARDF_ActiveGainCheatType(gEeprom.RX_VFO) != ARDF_NO_GAIN_CHEAT )
-   {
-      rssi2distance_idx -= ARDF_RSSI0_GAINCHEAT_IDX_STEP; // lna off and harmonics: signal appears to be approx. >40 dB lower. compensate by decreasing index
-   }
-
    rssi2distance_idx = LIMIT_TO_RANGE( rssi2distance_idx, 0, (int16_t)(ARRAY_SIZE(ardf_rssi2distance)) - 1 );
 
    if ( (gRssi0Max == 0)
@@ -391,11 +385,26 @@ void ARDF_10ms(void)
 
       UI_DisplayARDF_RSSI(true);
 
+      center_line = CENTER_LINE_RSSI;
+
+      if ( gARDFDFSimpleMode != false )
+      {
+         UI_DisplayARDF_RSSIBar_Simple(true, 3);
+      }
+      else if( !(gLowBattery && !gLowBatteryConfirmed) )
+      {
+         UI_DisplayARDF_RSSIBar(true);
+      }
+
       if ( rssimaxhold_cnt >= 80 )
       {
          // reset max level after 0.8s
-
          gRssi0Max = ((int16_t)gARDFRssiMax) - 2 * ( ardf_gain_table[ ARDF_GetGainIndex(gEeprom.RX_VFO) ].gain_dB - ardf_gain_table[0].gain_dB ) ; // 0.5 dB/bit
+
+         if ( ARDF_ActiveGainCheatType(gEeprom.RX_VFO) != ARDF_NO_GAIN_CHEAT )
+         {
+            gRssi0Max += 2 * ARDF_LNA_OFF_ATTEN_DB(); // 0.5 dB/bit. lna off and harmonics: signal appears to be approx. xx dB lower, compensate
+         }
 
          if ( gRssi0Max < 0 )
          {
@@ -407,21 +416,10 @@ void ARDF_10ms(void)
          gARDFRssiMax = BK4819_GetRSSI();
          rssimaxhold_cnt = 0;
       }
-      UI_DisplayARDF_Distance(true);
+      UI_DisplayARDF_Distance(true); // update more often than 0.8s because of timer in same line
 
 #ifdef ARDF_ENABLE_SHOW_DEBUG_DATA
       UI_DisplayARDF_Debug();
-#else
-      center_line = CENTER_LINE_RSSI;
-
-      if ( gARDFDFSimpleMode != false )
-      {
-         UI_DisplayARDF_RSSIBar_Simple(true, 3);
-      }
-      else if( !(gLowBattery && !gLowBatteryConfirmed) )
-      {
-         UI_DisplayARDF_RSSIBar(true);
-      }
 #endif
 
    }
@@ -692,7 +690,7 @@ int8_t ARDF_GetGainDiff(void)
 
    if ( ARDF_ActiveGainCheatType(gEeprom.RX_VFO) != ARDF_NO_GAIN_CHEAT )
    {
-      gaindiff += ARDF_RSSI0_GAINCHEAT_IDX_STEP * 5;
+      gaindiff += ARDF_LNA_OFF_ATTEN_DB();
    }
 
    return gaindiff;
