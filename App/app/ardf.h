@@ -50,7 +50,8 @@
 #define ARDF_K2_RAW_MAX 500
 
 #define ARDF_RSSI0_MAX 226
-#define ARDF_RSSI0_GAINCHEAT_IDX_STEP 10 // signal with gain cheat on is very roughly about 50 dB = 10 * 5 dB/step lower
+#define ARDF_RSSI0_GAINCHEAT_IDX_STEP_VHF 11 // VHF: signal with gain cheat on is very roughly about 55 dB = 11 * 5 dB/step lower. todo: make calibrateable
+#define ARDF_RSSI0_GAINCHEAT_IDX_STEP_UHF 7 // UHF: signal with gain cheat on is very roughly about 35 dB = 7 * 5 dB/step lower.  todo: make calibrateable
 #define ARDF_LNA_OFF_WITH_GAIN_GAINIDX 3 // gain index in lna off with gain mode. 3 => 15dB
 
 #define ARDF_TEMP_RESOLUTION 10
@@ -58,6 +59,7 @@
 
 #define ARDF_TEMPERATURE() (gARDFTempCnt > 0 ? (int16_t)(gARDFTempSum / (int32_t)gARDFTempCnt) : 0)
 #define ARDF_DURATION_CORR(duration, temperature, K1, K2)  (uint32_t)( (int32_t)duration + ( (int32_t)duration * ( (int32_t)K1 + (int32_t)K2 * (int32_t)temperature / (ARDF_K2_RESOLUTION * ARDF_TEMP_RESOLUTION) )) / 6000 )
+#define ARDF_RSSI0_GAINCHEAT_IDX_STEP (gRxVfo->freq_config_RX.Frequency < 28000000 ? ARDF_RSSI0_GAINCHEAT_IDX_STEP_VHF : ARDF_RSSI0_GAINCHEAT_IDX_STEP_UHF)
 
 //#define ARDF_ENABLE_SHOW_DEBUG_DATA
 

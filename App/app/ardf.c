@@ -389,6 +389,8 @@ void ARDF_10ms(void)
          UI_DisplayARDF_Timer();
       }
 
+      UI_DisplayARDF_RSSI(true);
+
       if ( rssimaxhold_cnt >= 80 )
       {
          // reset max level after 0.8s
@@ -406,7 +408,6 @@ void ARDF_10ms(void)
          rssimaxhold_cnt = 0;
       }
       UI_DisplayARDF_Distance(true);
-      UI_DisplayARDF_RSSI(true);
 
 #ifdef ARDF_ENABLE_SHOW_DEBUG_DATA
       UI_DisplayARDF_Debug();
