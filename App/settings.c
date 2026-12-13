@@ -428,8 +428,13 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
         gARDFNumFoxes = ARDF_DEFAULT_NUM_FOXES;
         gARDFGainRemember = ARDF_DEFAULT_GAIN_REMEMBER;
         gARDFDFSimpleMode = ARDF_DEFAULT_DF_SIMPLE;
+
         gARDFClockCorrAddTicksPerMin_K1 = ARDF_DEFAULT_CLOCK_CORR_TICKS_PER_MIN_K1; // 0xffff is valid (-1). cannot detect empty eeprom itself
         gARDFClockCorrAddTicksPerMin_K2 = ARDF_DEFAULT_CLOCK_CORR_TICKS_PER_MIN_K2; // 0xffff is valid (-1). cannot detect empty eeprom itself
+
+        gEeprom.DUAL_WATCH = DUAL_WATCH_OFF;
+        gEeprom.CROSS_BAND_RX_TX = CROSS_BAND_OFF;
+        gEeprom.SQUELCH_LEVEL = 0;
     }
 
     gARDFFoxDuration10ms_corr = ARDF_DURATION_CORR(gARDFFoxDuration10ms, ARDF_TEMPERATURE(), gARDFClockCorrAddTicksPerMin_K1, gARDFClockCorrAddTicksPerMin_K2);
