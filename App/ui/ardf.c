@@ -194,6 +194,7 @@ void UI_DisplayARDF_RSSIBar(bool updatenow)
       }
    }
 
+   // rssi0
    sprintf(buffer, "%3d", gRssi0Max);
    UI_PrintStringSmallNormal(buffer, 103, 127, line);
 

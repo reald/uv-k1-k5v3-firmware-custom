@@ -225,6 +225,7 @@ static void ARDF_ChangeGainCheat(t_ardf_gain_cheat_type oldtype, t_ardf_gain_che
 static void ARDF_UpdatePredictedDistIdx(void)
 {
    const int16_t invalid_idx = -1;
+   const int16_t last_idx = (int16_t)(ARRAY_SIZE(ardf_rssi2distance)) - 1;
    static int16_t last_rssi2distance_idx = ARRAY_SIZE(ardf_rssi2distance) - 1;
    int16_t rssi2distance_idx = RSSI2DISTANCE_100M_IDX;
 
@@ -234,10 +235,16 @@ static void ARDF_UpdatePredictedDistIdx(void)
 
    rssi2distance_idx += steps;
 
-   rssi2distance_idx = LIMIT_TO_RANGE( rssi2distance_idx, 0, (int16_t)(ARRAY_SIZE(ardf_rssi2distance)) - 1 );
+   rssi2distance_idx = LIMIT_TO_RANGE( rssi2distance_idx, 0, last_idx );
+
+   // threshold for gain cheat
+   int16_t rssi_thres_min = (int16_t)(gARDFRssi0At100m) - (last_idx - RSSI2DISTANCE_100M_IDX) * 10; // rssi threshold for invalid index (weak signal) without gaincheat. *10 = 5dB/step * 2 bit/dB
+   int16_t rssi0_raw_max = gRssi0Max - 2 * ARDF_LNA_OFF_ATTEN_DB();
 
    if ( (gRssi0Max == 0)
-        || (rssi2distance_idx == (ARRAY_SIZE(ardf_rssi2distance) - 1)) )
+        || (rssi2distance_idx == last_idx)
+        || ( (ARDF_ActiveGainCheatType(gEeprom.RX_VFO) != ARDF_NO_GAIN_CHEAT) && (rssi0_raw_max < rssi_thres_min) )
+      )
    {
       // signal was too weak for a distance prediction
       rssi2distance_idx = invalid_idx;

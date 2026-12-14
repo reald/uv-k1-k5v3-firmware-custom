@@ -203,7 +203,7 @@ void UI_DisplayFrequency(const char *string, uint8_t X, uint8_t Y, bool center)
         {
             width += digit_width;
         }
-        else if (' ' < c && c < 127)
+        else if ( (' ' < c) && (c < 127) )
         {
             width += char_width;
         }
