@@ -671,7 +671,8 @@ VOX_LIST = ["OFF", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
 
 MEM_SIZE =      0x00D00F    # size of all memory
 PROG_SIZE =     0x00A171    # size of the memory that we will write (LAST ADDRESS + 1 !!!)
-MEM_BLOCK =     0x80        # largest block of memory that we can reliably write
+MEM_BLOCK =     0x80        # read block size
+WRITE_BLOCK =   0x20        # largest block of memory that we can reliably write
 CAL_START =     0x00B000    # calibration memory start address
 F4HWN_START =   0x00A158    # calibration F4HWN memory start address
 ARDF_START =    0x00D000    # ARDF start address
@@ -1006,7 +1007,7 @@ def do_upload(radio):
         addr = start_addr
         while addr < stop_addr:
             remaining = stop_addr - addr
-            chunk = MEM_BLOCK if remaining >= MEM_BLOCK else remaining
+            chunk = min(WRITE_BLOCK, remaining)
 
             dat = radio.get_mmap()[addr:addr + chunk]
 
